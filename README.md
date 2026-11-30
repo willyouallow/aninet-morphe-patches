@@ -1,63 +1,51 @@
-# AniNet Mod — Morphe patch bundle
+# AniNet Morphe Patches
 
-Патчи для **AniNet** (`gagl.aninet.comeback`) под [Morphe](https://morphe.software/):
-без рекламы, без проверки Play-лицензии, без встроенного апдейтера.
+Morphe patches for **AniNet** — remove ads, skip the Play license check, keep the app installable outside Google Play.
 
-## Установка в Morphe
+## Install
 
-Одна ссылка добавляет бандл в Manager:
+Add this source to Morphe:
 
 ```
-https://morphe.software/add-source?github=<ТВОЙ_ЛОГИН>/aninet-morphe-patches
+https://github.com/willyouallow/aninet-morphe-patches
 ```
 
-Или вручную: Morphe Manager → Settings → System → Morphe Settings → Patch source →
-`https://github.com/<ТВОЙ_ЛОГИН>/aninet-morphe-patches`
+Or one tap: [Add to Morphe](https://morphe.software/add-source?github=willyouallow/aninet-morphe-patches)
 
-Дальше выбираешь APK AniNet 0.4.9 → патчишь → Manager сам подписывает.
+Then select your AniNet APK and patch.
 
-## Патчи
+## Patches
 
-| Патч | По умолчанию | Что делает |
+| Patch | Description |
+|---|---|
+| **Disable ads** | Stops the AppLovin SDK from initializing. Banners, interstitials, rewarded and native ads never load. |
+| **Disable PairIP license check** | Removes the Play integrity check that closes the app when installed outside Google Play. |
+| **Disable in-app updater** | Points the built-in updater at a dead endpoint, so it can't offer the old 0.1.6 build. |
+| **Harden manifest** | Blocks cleartext HTTP and drops advertising-only permissions. |
+
+Clone the app with the official **Clone app** patch to install it next to the original.
+
+## Supported versions
+
+| App | Package | Versions |
 |---|---|---|
-| **Disable ads** | ✅ | Подменяет `AppLovinMAX.onMethodCall` — единственный диспетчер Flutter-плагина. `initialize`/`isInitialized`/`isTablet`/`getConfiguration` фейкуются, баннеры/interstitial/rewarded/MRec/app-open/native молча игнорируются. SDK не стартует, рекламного трафика нет. |
-| **Disable PairIP license check** | ✅ | Убирает `LicenseClient.checkLicense()` из `Application.attachBaseContext` — иначе `System.exit(0)` на не-Play установке. |
-| **Disable in-app updater** | ✅ | In-place правит два URL в `lib/arm64-v8a/libapp.so` (длина строк сохранена, ELF остаётся валидным). |
-| **Harden manifest** | ✅ | `usesCleartextTraffic` удаляется, `network_security_config.xml` без cleartext, выкидываются `AD_ID`/`ACCESS_ADSERVICES_*`/`CHECK_LICENSE`. |
+| AniNet | `gagl.aninet.comeback` | 0.4.9 (verified), 0.4.8 and 0.4.7 (experimental) |
 
-Плюс доступен официальный **Clone app** (выключен по умолчанию) — меняет package name,
-чтобы мод ставился рядом с официальной AniNet.
+arm64-v8a only.
 
-## Совместимость
+## Notes
 
-- Пакет: `gagl.aninet.comeback`
-- Подтверждённая версия: **0.4.9 (591)**
-- 0.4.7 / 0.4.8 — экспериментально
-- ABI: arm64-v8a
+- AniNet is a Flutter app. Its logic lives in `libapp.so`, so these patches only touch the Java bridge, manifest and native string table — not Dart behaviour.
+- Google sign-in stops working after the package rename. Everything else works.
 
-## Что не входит
-
-- Сжатие `.so` и мерж RU/UK локалей — это build-шаги, а не патчи.
-- Правки Dart-логики (подписка, плеер) — в AOT-снапшоте `libapp.so`, dex-патчем недостижимы.
-
-## Сборка
+## Build
 
 ```bash
 ./gradlew :patches:build
-# → patches/build/libs/patches-1.0.0.mpp
 ```
 
-Нужен JDK 21 и токен GitHub со scope `read:packages` (плагин Morphe лежит в GitHub
-Packages) в `~/.gradle/gradle.properties`:
+Requires JDK 21 and a GitHub token with `read:packages` in `~/.gradle/gradle.properties`.
 
-```properties
-gpr.user = <логин>
-gpr.key  = <токен>
-```
-
-В CI это делает `.github/workflows/build.yml` — по тегу `v1.0.0` собирается `.mpp`,
-прикрепляется к релизу и обновляется `patches-bundle.json`.
-
-## Лицензия
+## License
 
 GPLv3.
