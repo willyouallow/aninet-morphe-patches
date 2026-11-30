@@ -16,42 +16,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
 
       - name: Build patches
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPR_USER: ${{ github.actor }}
           GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          ./gradlew :patches:build \
-            -Pgpr.user="$GPR_USER" \
-            -Pgpr.key="$GPR_KEY" \
-            --no-daemon
+        run: ./gradlew :patches:build -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" --no-daemon
 
       - name: Locate bundle
         id: bundle
         run: |
-          set -euo pipefail
-          MPP=$(find patches/build/libs -name '*.mpp' | head -n1)
+          MPP=$(find patches/build/libs -name '*.mpp' ! -name '*-sources.mpp' ! -name '*-javadoc.mpp' | head -n1)
           test -n "$MPP"
           echo "path=$MPP" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$MPP")" >> "$GITHUB_OUTPUT"
-          ls -l "$MPP"
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      # Regenerate the patch list so Morphe Manager can show patches and the app entry.
+      - name: Generate patches-list.json
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 tools/generate_patches_list.py "${{ steps.bundle.outputs.path }}" patches-list.json "$VERSION"
+
+      - uses: actions/upload-artifact@v4
         with:
           name: patches-bundle
-          path: ${{ steps.bundle.outputs.path }}
+          path: |
+            ${{ steps.bundle.outputs.path }}
+            patches-list.json
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -60,30 +57,29 @@ jobs:
           files: ${{ steps.bundle.outputs.path }}
           generate_release_notes: true
 
-      - name: Update patches-bundle.json
+      - name: Update bundle metadata
         if: startsWith(github.ref, 'refs/tags/v')
         env:
-          VERSION: ${{ github.ref_name }}
+          TAG: ${{ github.ref_name }}
           ASSET: ${{ steps.bundle.outputs.name }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          VER="${VERSION#v}"
+          VER="${TAG#v}"
           python3 - "$VER" "$ASSET" "$REPO" <<'PY'
           import json, sys, datetime
-          ver, asset, repo = sys.argv[1], sys.argv[2], sys.argv[3]
+          ver, asset, repo = sys.argv[1:4]
           data = {
-              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": f"AniNet Mod patches {ver}",
+              "created_at": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"AniNet Morphe patches {ver}",
               "download_url": f"https://github.com/{repo}/releases/download/v{ver}/{asset}",
               "signature_download_url": "",
               "version": ver,
           }
-          with open("patches-bundle.json", "w") as f:
-              json.dump(data, f, indent=2)
+          json.dump(data, open("patches-bundle.json", "w"), indent=2)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json
-          git commit -m "chore: update bundle metadata for $VERSION" || true
+          git add patches-bundle.json patches-list.json
+          git commit -m "chore: update metadata for $TAG" || true
           git push
