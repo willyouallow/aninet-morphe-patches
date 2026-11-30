@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-30T15:17:22",
-  "description": "AniNet 0.4.9: disables AppLovin MAX ads, Play PairIP license check, in-app updater; hardens manifest.",
-  "download_url": "https://github.com/willyouallow/aninet-morphe-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-11-30T15:54:36",
+  "description": "AniNet 0.4.9 patches: no ads, no Play license check, no updater, hardened manifest.",
+  "download_url": "https://github.com/willyouallow/aninet-morphe-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

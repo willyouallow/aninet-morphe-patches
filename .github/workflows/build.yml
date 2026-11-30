@@ -27,7 +27,7 @@ jobs:
         env:
           GPR_USER: ${{ github.actor }}
           GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:build -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" --no-daemon
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" --no-daemon
 
       - name: Locate bundle
         id: bundle
