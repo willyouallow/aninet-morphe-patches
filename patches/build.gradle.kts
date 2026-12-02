@@ -15,10 +15,10 @@ patches {
     about {
         name = "AniNet Mod Patches"
         description = "Patches for the AniNet Flutter app: no ads, no Play licensing, hardened manifest."
-        source = "https://github.com/local/aninet-morphe-patches"
-        author = "local"
-        contact = "na"
-        website = "na"
+        source = "https://github.com/willyouallow/aninet-morphe-patches"
+        author = "willyouallow"
+        contact = "https://github.com/willyouallow/aninet-morphe-patches/issues"
+        website = "https://github.com/willyouallow/aninet-morphe-patches"
         license = "GPLv3"
     }
 }
