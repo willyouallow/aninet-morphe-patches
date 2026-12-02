@@ -18,10 +18,15 @@ if ! grep -q '^gpr\.key' "${HOME}/.gradle/gradle.properties" 2>/dev/null; then
 fi
 
 echo "==> Сборка"
-./gradlew :patches:build --no-daemon
+# buildAndroid обязателен: без него в .mpp нет classes.dex и Manager его отвергает.
+./gradlew :patches:buildAndroid :patches:generatePatchesList --no-daemon
 
-MPP=$(find patches/build/libs -name '*.mpp' | head -n1)
-[ -n "$MPP" ] || { echo "!! .mpp не найден" >&2; exit 1; }
+MPP="patches/build/libs/patches-$VER.mpp"
+[ -f "$MPP" ] || { echo "!! $MPP не найден" >&2; exit 1; }
+unzip -l "$MPP" | grep -q 'classes.dex' || {
+  echo "!! В $MPP нет classes.dex — используй :patches:buildAndroid" >&2
+  exit 1
+}
 ls -l "$MPP"
 
 echo "==> Коммит и тег v$VER"
